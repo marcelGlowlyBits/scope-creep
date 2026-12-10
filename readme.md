@@ -28,7 +28,9 @@ Testing on one machine: run `godot --path . -- --host` and `godot --path . -- --
 - `scenes/lobby.tscn`: Host/Join menu
 - `scripts/main.gd`: LAN connection (ENet) and spawning players
 - `scenes/player.tscn`: the player
-- `scenes/bullet.tscn`: projectile
-- `scripts/level.gd`: builds the level from an ASCII map
+- `scenes/bullet.tscn`: player projectile
+- `scenes/enemy.tscn` + `scripts/enemy.gd`: enemy that chases the nearest player and shoots (host runs the AI and health)
+- `scenes/enemy_bullet.tscn`: enemy projectile (same script as the player bullet)
+- `scripts/level.gd`: builds the level from an ASCII map (`E` = enemy spawn) and keeps the flow field enemies follow
 - `scripts/wall_block.gd`: a wall tile drawn in 3/4 perspective
 - `scripts/game_camera.gd`: follows the player and leans toward the mouse

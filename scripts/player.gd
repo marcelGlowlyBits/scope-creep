@@ -45,6 +45,7 @@ var _gun_in_front := true
 
 func _enter_tree() -> void:
 	set_multiplayer_authority(name.to_int())
+	add_to_group("players")
 
 
 func _ready() -> void:
