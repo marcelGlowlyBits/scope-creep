@@ -1,6 +1,6 @@
 extends Node2D
 ## Builds a test level from an ASCII map.
-##   #  wall    .  floor    P  player spawn (floor)    space  nothing
+##   #  wall    .  floor    P  player spawn point (floor)    space  nothing
 ## This node has Y-sort enabled: walls, player and bullets are sorted by their feet,
 ## which gives the 3/4 top-down overlap (walk behind a pillar and it hides you).
 
@@ -16,7 +16,7 @@ const MAP: Array[String] = [
 	"#...##......##....#     #...#......#...#",
 	"#.................#     #..............#",
 	"#.................#     #......##......#",
-	"#........P........#     #......##......#",
+	"#.......P.P.......#     #......##......#",
 	"#.................#######..............#",
 	"#......................................#",
 	"#......................................#",
@@ -35,6 +35,7 @@ const FLOOR_B := Color("352f41")
 const FLOOR_LINE := Color("2b2636")
 
 var _floor_cells: Array[Vector2i] = []
+var _spawn_points: Array[Vector2] = []
 
 
 func _ready() -> void:
@@ -48,8 +49,13 @@ func _ready() -> void:
 				".", "P":
 					_floor_cells.append(cell)
 					if row[x] == "P":
-						$Player.position = Vector2(cell) * TILE + Vector2(TILE / 2.0, TILE * 0.75)
+						_spawn_points.append(Vector2(cell) * TILE + Vector2(TILE / 2.0, TILE * 0.75))
 	queue_redraw()
+
+
+## Spawn position for the n-th player; wraps around when there are more players than points.
+func get_spawn_point(index: int) -> Vector2:
+	return _spawn_points[index % _spawn_points.size()]
 
 
 func _is_wall(cell: Vector2i) -> bool:

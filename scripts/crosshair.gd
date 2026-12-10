@@ -1,12 +1,8 @@
 extends Node2D
-## Replaces the system cursor with a pixel crosshair.
+## Pixel crosshair. main.gd shows it and hides the system cursor once a game starts.
 
 const COLOR := Color(1, 1, 1)
 const OUTLINE := Color(0, 0, 0, 0.8)
-
-
-func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 func _process(_delta: float) -> void:

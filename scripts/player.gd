@@ -1,14 +1,24 @@
 extends CharacterBody2D
 ## Top-down 3/4 player: moves with WASD/arrows, aims at the mouse, shoots with left click.
 ## The node origin is at the feet; everything visual is drawn above it so Y-sorting works.
+##
+## Multiplayer: the node is named after the peer id that controls it. That peer is the
+## multiplayer authority: it reads input and moves the player. The MultiplayerSynchronizer
+## sends `position` and `aim` to the other peers, which only display this player.
 
 const BULLET_SCENE := preload("res://scenes/bullet.tscn")
+const COLORS: Array[Color] = [Color(0.3, 0.55, 0.95), Color(0.95, 0.55, 0.25), Color(0.4, 0.85, 0.45), Color(0.85, 0.4, 0.8)]
 
 @export var speed := 90.0
 @export var acceleration := 900.0
 @export var fire_interval := 0.14
 @export var bullet_speed := 260.0
 @export var spread_degrees := 4.0
+
+## Aim vector from the gun pivot to the crosshair. Synced, so others see where you aim.
+var aim := Vector2.RIGHT
+## Index in COLORS; comes with the spawn data from main.gd.
+var color_index := 0
 
 @onready var body: Node2D = $Body
 @onready var eyes: Node2D = $Body/Eyes
@@ -19,23 +29,48 @@ var _cooldown := 0.0
 var _gun_in_front := true
 
 
+func _enter_tree() -> void:
+	set_multiplayer_authority(name.to_int())
+
+
+func _ready() -> void:
+	_apply_color()
+	if is_multiplayer_authority():
+		get_tree().call_group("game_camera", "follow", self)
+
+
+func _apply_color() -> void:
+	var color := COLORS[color_index % COLORS.size()]
+	$Body/Fill.color = color
+	$Body/Highlight.color = color.lightened(0.35)
+
+
 func _physics_process(delta: float) -> void:
+	if is_multiplayer_authority():
+		_control(delta)
+	_update_aim()
+
+
+func _control(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	velocity = velocity.move_toward(input * speed, acceleration * delta)
 	move_and_slide()
 
-	var aim := get_global_mouse_position() - gun.global_position
-	_update_aim(aim)
+	var mouse_aim := get_global_mouse_position() - gun.global_position
+	if mouse_aim.length_squared() >= 1.0:
+		aim = mouse_aim
 
 	_cooldown -= delta
 	if Input.is_action_pressed("shoot") and _cooldown <= 0.0:
-		_shoot(aim)
 		_cooldown = fire_interval
+		var direction := aim.normalized().rotated(deg_to_rad(randf_range(-spread_degrees, spread_degrees)))
+		var height := -gun.position.y
+		# Bullets travel on the ground plane and draw themselves `height` pixels up,
+		# so they collide with wall footprints, not with what the wall looks like.
+		_spawn_bullet.rpc(muzzle.global_position + Vector2(0.0, height), direction * bullet_speed, height)
 
 
-func _update_aim(aim: Vector2) -> void:
-	if aim.length_squared() < 1.0:
-		return
+func _update_aim() -> void:
 	gun.rotation = aim.angle()
 	var facing_left := aim.x < 0.0
 	gun.scale.y = -1.0 if facing_left else 1.0
@@ -49,13 +84,11 @@ func _update_aim(aim: Vector2) -> void:
 		move_child(gun, get_child_count() - 1 if _gun_in_front else body.get_index())
 
 
-func _shoot(aim: Vector2) -> void:
+## Runs on every peer, so each one simulates the same bullet locally.
+@rpc("authority", "call_local", "reliable")
+func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: float) -> void:
 	var bullet := BULLET_SCENE.instantiate()
-	var height := -gun.position.y
-	# Bullets travel on the ground plane and draw themselves `height` pixels up,
-	# so they collide with wall footprints, not with what the wall looks like.
+	bullet.position = ground_position
+	bullet.velocity = bullet_velocity
 	bullet.height = height
-	bullet.position = muzzle.global_position + Vector2(0.0, height)
-	var direction := aim.normalized().rotated(deg_to_rad(randf_range(-spread_degrees, spread_degrees)))
-	bullet.velocity = direction * bullet_speed
 	get_parent().add_child(bullet)
