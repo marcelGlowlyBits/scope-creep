@@ -15,10 +15,21 @@ const COLORS: Array[Color] = [Color(0.3, 0.55, 0.95), Color(0.95, 0.55, 0.25), C
 @export var bullet_speed := 260.0
 @export var spread_degrees := 4.0
 
+@export_group("Dash")
+## Speed during the dash, in pixels per second.
+@export var dash_speed := 280.0
+## How long the dash lasts, in seconds. Distance is roughly dash_speed * dash_duration.
+@export var dash_duration := 0.16
+## Time after a dash ends before the next one is allowed, in seconds.
+@export var dash_cooldown := 0.35
+
 ## Aim vector from the gun pivot to the crosshair. Synced, so others see where you aim.
 var aim := Vector2.RIGHT
 ## Index in COLORS; comes with the spawn data from main.gd.
 var color_index := 0
+## True while dashing. Synced so other peers see the dash, and meant for later:
+## damage code can skip hits while this is true.
+var is_dashing := false
 
 @onready var body: Node2D = $Body
 @onready var eyes: Node2D = $Body/Eyes
@@ -26,6 +37,9 @@ var color_index := 0
 @onready var muzzle: Marker2D = $Gun/Muzzle
 
 var _cooldown := 0.0
+var _dash_time_left := 0.0
+var _dash_cooldown_left := 0.0
+var _dash_direction := Vector2.ZERO
 var _gun_in_front := true
 
 
@@ -49,25 +63,52 @@ func _physics_process(delta: float) -> void:
 	if is_multiplayer_authority():
 		_control(delta)
 	_update_aim()
+	_update_dash_visual()
 
 
 func _control(delta: float) -> void:
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	velocity = velocity.move_toward(input * speed, acceleration * delta)
-	move_and_slide()
-
 	var mouse_aim := get_global_mouse_position() - gun.global_position
 	if mouse_aim.length_squared() >= 1.0:
 		aim = mouse_aim
 
+	_dash_cooldown_left -= delta
+	if Input.is_action_just_pressed("dash") and not is_dashing and _dash_cooldown_left <= 0.0:
+		_start_dash()
+
+	if is_dashing:
+		_dash_time_left -= delta
+		velocity = _dash_direction * dash_speed
+		if _dash_time_left <= 0.0:
+			is_dashing = false
+			_dash_cooldown_left = dash_cooldown
+			# Carry a bit of momentum out of the dash instead of stopping dead.
+			velocity = _dash_direction * speed
+	else:
+		var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		velocity = velocity.move_toward(input * speed, acceleration * delta)
+	move_and_slide()
+
 	_cooldown -= delta
-	if Input.is_action_pressed("shoot") and _cooldown <= 0.0:
+	if Input.is_action_pressed("shoot") and _cooldown <= 0.0 and not is_dashing:
 		_cooldown = fire_interval
 		var direction := aim.normalized().rotated(deg_to_rad(randf_range(-spread_degrees, spread_degrees)))
 		var height := -gun.position.y
 		# Bullets travel on the ground plane and draw themselves `height` pixels up,
 		# so they collide with wall footprints, not with what the wall looks like.
 		_spawn_bullet.rpc(muzzle.global_position + Vector2(0.0, height), direction * bullet_speed, height)
+
+
+## Dash toward the cursor. The direction is fixed for the whole dash.
+func _start_dash() -> void:
+	is_dashing = true
+	_dash_time_left = dash_duration
+	_dash_direction = aim.normalized()
+
+
+## Squash and fade the body while dashing, on every peer.
+func _update_dash_visual() -> void:
+	body.modulate.a = 0.6 if is_dashing else 1.0
+	body.scale.y = 0.8 if is_dashing else 1.0
 
 
 func _update_aim() -> void:
