@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/weapon_holder.gd" id="2_weapon_holder"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_feet"]
 size = Vector2(10, 6)
@@ -15,6 +16,9 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:is_dashing")
 properties/2/spawn = false
 properties/2/replication_mode = 2
+properties/3/path = NodePath("WeaponHolder:active_slot")
+properties/3/spawn = true
+properties/3/replication_mode = 2
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -67,6 +71,9 @@ polygon = PackedVector2Array(3, 1, 6, 1, 6, 4, 3, 4)
 
 [node name="Muzzle" type="Marker2D" parent="Gun"]
 position = Vector2(12, 0)
+
+[node name="WeaponHolder" type="Node" parent="."]
+script = ExtResource("2_weapon_holder")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_player")

@@ -22,6 +22,8 @@ const BULLET_SCENE := preload("res://scenes/enemy_bullet.tscn")
 @export var fire_interval := 1.1
 @export var bullet_speed := 130.0
 @export var spread_degrees := 6.0
+## Distance an enemy bullet travels before it disappears, in pixels.
+@export var bullet_range := 260.0
 
 ## Aim vector toward the target. Synced, so clients see where the enemy aims.
 var aim := Vector2.RIGHT
@@ -129,5 +131,5 @@ func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: f
 	bullet.position = ground_position
 	bullet.velocity = bullet_velocity
 	bullet.height = height
-	bullet.lifetime = 2.0
+	bullet.max_range = bullet_range
 	get_parent().add_child(bullet)
