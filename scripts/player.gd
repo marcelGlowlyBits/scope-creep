@@ -1,21 +1,18 @@
+class_name Player
 extends CharacterBody2D
-## Top-down 3/4 player: moves with WASD/arrows, aims at the mouse, shoots with left click.
+## Top-down 3/4 player: moves with WASD/arrows and aims at the mouse.
+## Weapons, switching and shooting live in the WeaponHolder child (`weapon_holder`).
 ## The node origin is at the feet; everything visual is drawn above it so Y-sorting works.
 ##
 ## Multiplayer: the node is named after the peer id that controls it. That peer is the
 ## multiplayer authority: it reads input and moves the player. The MultiplayerSynchronizer
-## sends `position` and `aim` to the other peers, which only display this player.
+## sends `position`, `aim`, `is_dashing` and the active weapon slot to the other peers,
+## which only display this player.
 
-const BULLET_SCENE := preload("res://scenes/bullet.tscn")
 const COLORS: Array[Color] = [Color(0.3, 0.55, 0.95), Color(0.95, 0.55, 0.25), Color(0.4, 0.85, 0.45), Color(0.85, 0.4, 0.8)]
 
 @export var speed := 90.0
 @export var acceleration := 900.0
-@export var fire_interval := 0.14
-@export var bullet_speed := 260.0
-@export var spread_degrees := 4.0
-## Temporary bullet reach in px, until the weapon holder takes over shooting.
-@export var bullet_range := 260.0
 
 @export_group("Dash")
 ## Speed during the dash, in pixels per second.
@@ -37,8 +34,9 @@ var is_dashing := false
 @onready var eyes: Node2D = $Body/Eyes
 @onready var gun: Node2D = $Gun
 @onready var muzzle: Marker2D = $Gun/Muzzle
+## Inventory and firing. The HUD reads weapons and the active slot from here.
+@onready var weapon_holder: WeaponHolder = $WeaponHolder
 
-var _cooldown := 0.0
 var _dash_time_left := 0.0
 var _dash_cooldown_left := 0.0
 var _dash_direction := Vector2.ZERO
@@ -91,15 +89,6 @@ func _control(delta: float) -> void:
 		velocity = velocity.move_toward(input * speed, acceleration * delta)
 	move_and_slide()
 
-	_cooldown -= delta
-	if Input.is_action_pressed("shoot") and _cooldown <= 0.0 and not is_dashing:
-		_cooldown = fire_interval
-		var direction := aim.normalized().rotated(deg_to_rad(randf_range(-spread_degrees, spread_degrees)))
-		var height := -gun.position.y
-		# Bullets travel on the ground plane and draw themselves `height` pixels up,
-		# so they collide with wall footprints, not with what the wall looks like.
-		_spawn_bullet.rpc(muzzle.global_position + Vector2(0.0, height), direction * bullet_speed, height)
-
 
 ## Dash toward the cursor. The direction is fixed for the whole dash.
 func _start_dash() -> void:
@@ -126,14 +115,3 @@ func _update_aim() -> void:
 	if aiming_up == _gun_in_front:
 		_gun_in_front = not aiming_up
 		move_child(gun, get_child_count() - 1 if _gun_in_front else body.get_index())
-
-
-## Runs on every peer, so each one simulates the same bullet locally.
-@rpc("authority", "call_local", "reliable")
-func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: float) -> void:
-	var bullet := BULLET_SCENE.instantiate()
-	bullet.position = ground_position
-	bullet.velocity = bullet_velocity
-	bullet.height = height
-	bullet.max_range = bullet_range
-	get_parent().add_child(bullet)
