@@ -20,8 +20,14 @@ const TEXT_ACTIVE := Color(1, 1, 1)
 @export var level: Node
 
 var _holder: WeaponHolder
-## Per slot: the border ColorRect; its child is the background, whose child is the label.
-var _slots: Array[ColorRect] = []
+## The player `_holder` belongs to, so its `tree_exiting` can be disconnected on rebind.
+var _player: Player
+## Per slot: the border ColorRect.
+var _borders: Array[ColorRect] = []
+## Per slot: the background ColorRect inside the border.
+var _backgrounds: Array[ColorRect] = []
+## Per slot: the label with key number and weapon name.
+var _labels: Array[Label] = []
 
 
 func _ready() -> void:
@@ -49,7 +55,9 @@ func _ready() -> void:
 		label.add_theme_constant_override("outline_size", 2)
 		bg.add_child(label)
 		row.add_child(border)
-		_slots.append(border)
+		_borders.append(border)
+		_backgrounds.append(bg)
+		_labels.append(label)
 	row.position = Vector2(MARGIN, -SLOT_SIZE.y - MARGIN)
 
 	if level:
@@ -71,15 +79,19 @@ func _on_level_child_entered(node: Node) -> void:
 
 func _bind(player: Player) -> void:
 	_unbind()
+	_player = player
 	_holder = player.weapon_holder
 	_holder.active_slot_changed.connect(_on_active_slot_changed)
-	player.tree_exiting.connect(_unbind, CONNECT_ONE_SHOT)
+	_player.tree_exiting.connect(_unbind, CONNECT_ONE_SHOT)
 	_refresh()
 
 
 func _unbind() -> void:
 	if _holder and _holder.active_slot_changed.is_connected(_on_active_slot_changed):
 		_holder.active_slot_changed.disconnect(_on_active_slot_changed)
+	if is_instance_valid(_player) and _player.tree_exiting.is_connected(_unbind):
+		_player.tree_exiting.disconnect(_unbind)
+	_player = null
 	_holder = null
 	_refresh()
 
@@ -90,13 +102,11 @@ func _on_active_slot_changed(_index: int) -> void:
 
 ## Redraws every slot from the bound holder, or shows empty slots when not bound.
 func _refresh() -> void:
-	for i in _slots.size():
-		var weapon := _holder.get_weapon(i) if _holder else null
+	for i in _borders.size():
+		var weapon: Weapon = _holder.get_weapon(i) if _holder else null
 		var active := _holder != null and i == _holder.active_slot
-		var border := _slots[i]
-		var bg := border.get_child(0) as ColorRect
-		var label := bg.get_child(0) as Label
-		border.color = BORDER_ACTIVE if active else BORDER
-		bg.color = BG_ACTIVE if active else BG
+		var label := _labels[i]
+		_borders[i].color = BORDER_ACTIVE if active else BORDER
+		_backgrounds[i].color = BG_ACTIVE if active else BG
 		label.text = "%d %s" % [i + 1, weapon.display_name if weapon else "-"]
 		label.add_theme_color_override("font_color", TEXT_ACTIVE if active else TEXT)

@@ -17,7 +17,7 @@ properties/2/path = NodePath(".:is_dashing")
 properties/2/spawn = false
 properties/2/replication_mode = 2
 properties/3/path = NodePath("WeaponHolder:active_slot")
-properties/3/spawn = false
+properties/3/spawn = true
 properties/3/replication_mode = 2
 
 [node name="Player" type="CharacterBody2D"]

@@ -14,7 +14,6 @@ func _init() -> void:
 	pellet_count = 6
 	spread_degrees = 20.0
 	max_range = 90.0
-	bullet_speed = 260.0
 	barrel_length = 10.0
 	barrel_width = 5.0
 	color = Color(0.45, 0.3, 0.2)

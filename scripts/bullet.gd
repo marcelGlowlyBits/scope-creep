@@ -2,7 +2,8 @@ extends Area2D
 ## Simple projectile. Position is on the ground plane; the visual floats `height` px above it.
 ## Every peer simulates its own copy. Only the host applies damage, so a hit counts once.
 ## What a bullet hits is set by the collision mask in its scene (player or enemy bullet).
-## Whoever spawns a bullet sets `max_range` and `damage` before `add_child`.
+## Whoever spawns a bullet sets `max_range` before `add_child`. `damage` defaults to 1;
+## the weapon holder sets it per weapon, enemies keep the default.
 
 ## Damage applied to the body it hits.
 @export var damage := 1

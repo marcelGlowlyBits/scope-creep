@@ -33,6 +33,7 @@ var is_dashing := false
 @onready var body: Node2D = $Body
 @onready var eyes: Node2D = $Body/Eyes
 @onready var gun: Node2D = $Gun
+@onready var barrel: Polygon2D = $Gun/Barrel
 @onready var muzzle: Marker2D = $Gun/Muzzle
 ## Inventory and firing. The HUD reads weapons and the active slot from here.
 @onready var weapon_holder: WeaponHolder = $WeaponHolder
@@ -50,6 +51,9 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_apply_color()
+	show_weapon(weapon_holder.get_active_weapon())
+	weapon_holder.active_slot_changed.connect(
+		func(_index: int) -> void: show_weapon(weapon_holder.get_active_weapon()))
 	if is_multiplayer_authority():
 		get_tree().call_group("game_camera", "follow", self)
 
@@ -58,6 +62,30 @@ func _apply_color() -> void:
 	var color := COLORS[color_index % COLORS.size()]
 	$Body/Fill.color = color
 	$Body/Highlight.color = color.lightened(0.35)
+
+
+## Redraws the barrel from the weapon's visual values and moves the muzzle to its tip.
+func show_weapon(weapon: Weapon) -> void:
+	if weapon == null:
+		return
+	var start := 3.0
+	var tip := start + weapon.barrel_length
+	var half := weapon.barrel_width * 0.5
+	barrel.polygon = PackedVector2Array([
+		Vector2(start, -half), Vector2(tip, -half), Vector2(tip, half), Vector2(start, half),
+	])
+	barrel.color = weapon.color
+	muzzle.position = Vector2(tip, 0.0)
+
+
+## Height of the gun above the feet, in pixels. Bullets are drawn this far up.
+func get_gun_height() -> float:
+	return -gun.position.y
+
+
+## Muzzle position projected onto the ground plane, where bullets travel.
+func get_muzzle_ground_position() -> Vector2:
+	return muzzle.global_position + Vector2(0.0, get_gun_height())
 
 
 func _physics_process(delta: float) -> void:
