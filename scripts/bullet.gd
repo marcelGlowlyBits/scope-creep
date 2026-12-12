@@ -2,14 +2,19 @@ extends Area2D
 ## Simple projectile. Position is on the ground plane; the visual floats `height` px above it.
 ## Every peer simulates its own copy. Only the host applies damage, so a hit counts once.
 ## What a bullet hits is set by the collision mask in its scene (player or enemy bullet).
+## Whoever spawns a bullet sets `max_range` and `damage` before `add_child`.
 
+## Damage applied to the body it hits.
 @export var damage := 1
+## Distance in px the bullet travels before it frees itself.
+@export var max_range := 260.0
 @export var core_color := Color("ffd34d")
 @export var rim_color := Color("3a2408")
 
 var velocity := Vector2.ZERO
 var height := 6.0
-var lifetime := 1.5
+## Distance in px covered so far.
+var _travelled := 0.0
 
 
 func _ready() -> void:
@@ -17,10 +22,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	position += velocity * delta
-	lifetime -= delta
-	if lifetime <= 0.0:
+	var step := velocity * delta
+	var remaining := max_range - _travelled
+	if step.length() >= remaining:
+		# Stop exactly at the range instead of overshooting by part of a frame.
+		position += velocity.normalized() * remaining
 		queue_free()
+		return
+	position += step
+	_travelled += step.length()
 
 
 func _on_body_entered(body: Node2D) -> void:

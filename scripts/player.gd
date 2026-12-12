@@ -14,6 +14,8 @@ const COLORS: Array[Color] = [Color(0.3, 0.55, 0.95), Color(0.95, 0.55, 0.25), C
 @export var fire_interval := 0.14
 @export var bullet_speed := 260.0
 @export var spread_degrees := 4.0
+## Temporary bullet reach in px, until the weapon holder takes over shooting.
+@export var bullet_range := 260.0
 
 @export_group("Dash")
 ## Speed during the dash, in pixels per second.
@@ -133,4 +135,5 @@ func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: f
 	bullet.position = ground_position
 	bullet.velocity = bullet_velocity
 	bullet.height = height
+	bullet.max_range = bullet_range
 	get_parent().add_child(bullet)

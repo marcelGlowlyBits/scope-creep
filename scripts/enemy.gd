@@ -129,5 +129,5 @@ func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: f
 	bullet.position = ground_position
 	bullet.velocity = bullet_velocity
 	bullet.height = height
-	bullet.lifetime = 2.0
+	bullet.max_range = 260.0
 	get_parent().add_child(bullet)
