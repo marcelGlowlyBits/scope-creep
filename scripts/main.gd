@@ -18,6 +18,7 @@ const WAVE_DELAY := 3.0
 @onready var level: Node2D = $Level
 @onready var lobby: Control = $UI/Lobby
 @onready var crosshair: Node2D = $HUD/Crosshair
+@onready var inventory_hud: Control = $HUD/InventoryHud
 @onready var player_spawner: MultiplayerSpawner = $PlayerSpawner
 @onready var enemy_spawner: MultiplayerSpawner = $EnemySpawner
 
@@ -100,6 +101,7 @@ func _on_server_disconnected() -> void:
 func _start_game() -> void:
 	lobby.hide()
 	crosshair.show()
+	inventory_hud.show()
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
