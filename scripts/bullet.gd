@@ -4,6 +4,10 @@ extends Area2D
 ## What a bullet hits is set by the collision mask in its scene (player or enemy bullet).
 ## Whoever spawns a bullet sets `max_range` before `add_child`. `damage` defaults to 1;
 ## the weapon holder sets it per weapon, enemies keep the default.
+## Keep the scene's `monitorable` at its default (true): with it off, the area does not
+## detect StaticBody2D walls, and bullets fly through them.
+
+const IMPACT := preload("res://scripts/bullet_impact.gd")
 
 ## Damage applied to the body it hits.
 @export var damage := 1
@@ -37,7 +41,20 @@ func _physics_process(delta: float) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("take_damage") and multiplayer.is_server():
 		body.take_damage(damage)
+	if body is StaticBody2D:
+		_spawn_impact()
 	queue_free()
+
+
+## Small spark burst for walls and other static obstacles.
+func _spawn_impact() -> void:
+	var impact := IMPACT.new()
+	impact.position = position
+	impact.height = height
+	impact.color = core_color
+	impact.direction = velocity
+	# Deferred: this runs inside a physics callback.
+	get_parent().add_child.call_deferred(impact)
 
 
 func _draw() -> void:
