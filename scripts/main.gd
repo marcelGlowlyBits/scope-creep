@@ -12,7 +12,7 @@ extends Node2D
 const PORT := 7777
 const MAX_CLIENTS := 3
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
-const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
+const ENEMY_SCENE := preload("res://scenes/enemies/grunt.tscn")
 const WAVE_DELAY := 3.0
 
 @onready var level: Node2D = $Level
