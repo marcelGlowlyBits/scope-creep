@@ -6,6 +6,8 @@ extends Area2D
 ## the weapon holder sets it per weapon, enemies keep the default.
 ## Keep the scene's `monitorable` at its default (true): with it off, the area does not
 ## detect StaticBody2D walls, and bullets fly through them.
+## Every bullet is in the `bullets` group, so a new game can clear them.
+## A dashing player dodges bullets: they fly through without hitting.
 
 const IMPACT := preload("res://scripts/bullet_impact.gd")
 
@@ -23,6 +25,7 @@ var _travelled := 0.0
 
 
 func _ready() -> void:
+	add_to_group("bullets")
 	body_entered.connect(_on_body_entered)
 
 
@@ -39,6 +42,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
+	# Duck typed: naming Player here would make a preload cycle (player, weapon holder, bullet).
+	if body.has_method("dodges_bullets") and body.dodges_bullets():
+		return
 	if body.has_method("take_damage") and multiplayer.is_server():
 		body.take_damage(damage)
 	if body is StaticBody2D:
