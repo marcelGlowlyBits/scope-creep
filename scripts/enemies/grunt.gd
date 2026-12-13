@@ -1,14 +1,13 @@
-extends CharacterBody2D
+class_name Grunt
+extends Enemy
 ## Basic enemy: walks toward the nearest player and shoots at it when it has a clear line.
 ## The node origin is at the feet, like the player, so Y-sorting works.
 ##
-## Multiplayer: the host owns every enemy. It runs the AI, keeps the health and decides
-## when the enemy dies. The MultiplayerSynchronizer sends `position` and `aim` to clients.
+## Multiplayer: the host runs the AI. The MultiplayerSynchronizer sends `position` and
+## `aim` to clients. Health and dying are in the Enemy base class.
 
 const BULLET_SCENE := preload("res://scenes/enemy_bullet.tscn")
 
-## How many hits the enemy takes before it dies (player bullets do 1 damage each).
-@export var max_health := 5
 @export var speed := 45.0
 @export var acceleration := 400.0
 ## Only chases players that are at most this many tiles away by path.
@@ -27,20 +26,16 @@ const BULLET_SCENE := preload("res://scenes/enemy_bullet.tscn")
 
 ## Aim vector toward the target. Synced, so clients see where the enemy aims.
 var aim := Vector2.RIGHT
-## Internal health. Host only; clients don't need it.
-var health := 0
 
-@onready var body: Node2D = $Body
 @onready var gun: Node2D = $Gun
 @onready var muzzle: Marker2D = $Gun/Muzzle
 @onready var level: Node = get_parent()
 
 var _cooldown := 0.0
-var _flash_time := 0.0
 
 
 func _ready() -> void:
-	health = max_health
+	super()
 	# Don't let a whole group fire on the same frame.
 	_cooldown = randf_range(0.3, fire_interval)
 
@@ -49,8 +44,6 @@ func _physics_process(delta: float) -> void:
 	if multiplayer.is_server():
 		_think(delta)
 	_update_aim()
-	_flash_time -= delta
-	body.modulate = Color(3, 3, 3) if _flash_time > 0.0 else Color.WHITE
 
 
 func _think(delta: float) -> void:
@@ -84,17 +77,6 @@ func _think(delta: float) -> void:
 		_spawn_bullet.rpc(muzzle.global_position + Vector2(0.0, height), direction * bullet_speed, height)
 
 
-## Host only. Called by bullets that hit this enemy.
-func take_damage(amount: int) -> void:
-	if health <= 0:
-		return
-	health -= amount
-	_flash.rpc()
-	if health <= 0:
-		# The EnemySpawner removes it on the clients too.
-		queue_free()
-
-
 func _nearest_player() -> Node2D:
 	var nearest: Node2D = null
 	var best := INF
@@ -117,11 +99,6 @@ func _update_aim() -> void:
 	var facing_left := aim.x < 0.0
 	gun.scale.y = -1.0 if facing_left else 1.0
 	body.scale.x = -1.0 if facing_left else 1.0
-
-
-@rpc("authority", "call_local", "reliable")
-func _flash() -> void:
-	_flash_time = 0.08
 
 
 ## Runs on every peer, so each one simulates the same bullet locally.

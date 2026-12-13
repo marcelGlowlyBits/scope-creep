@@ -33,7 +33,9 @@ Testing on one machine: run `godot --path . -- --host` and `godot --path . -- --
 - `scripts/weapons/`: one file per weapon type; `weapon.gd` is the `Weapon` base class, `handgun.gd`, `shotgun.gd` and `rifle.gd` extend it
 - `scripts/inventory_hud.gd`: inventory bar at the bottom left that highlights the active slot
 - `scenes/bullet.tscn`: player projectile
-- `scenes/enemy.tscn` + `scripts/enemy.gd`: enemy that chases the nearest player and shoots (host runs the AI and health)
+- `scripts/enemies/`: one file per enemy type; `enemy.gd` is the `Enemy` base class (health, taking damage, hit flash, health bar, dying), `grunt.gd` extends it
+- `scenes/enemies/`: one scene per enemy type; `grunt.tscn` chases the nearest player and shoots (host runs the AI and health)
+- `scripts/health_bar.gd`: small bar above a character's head that shows after a hit and fades out; its look is set with exports
 - `scenes/enemy_bullet.tscn`: enemy projectile (same script as the player bullet)
 - `scripts/level.gd`: builds the level from an ASCII map (`E` = enemy spawn) and keeps the flow field enemies follow
 - `scripts/wall_block.gd`: a wall tile drawn in 3/4 perspective
