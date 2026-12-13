@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/enemies/grunt.gd" id="1_grunt"]
 [ext_resource type="Script" path="res://scripts/health_bar.gd" id="2_health_bar"]
+[ext_resource type="Script" path="res://scripts/health.gd" id="3_health"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_feet"]
 size = Vector2(12, 8)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_contact"]
+size = Vector2(14, 10)
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_grunt"]
 properties/0/path = NodePath(".:position")
@@ -66,6 +70,19 @@ position = Vector2(12, 0)
 z_index = 100
 position = Vector2(0, -21)
 script = ExtResource("2_health_bar")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 5
+
+[node name="ContactHitbox" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactHitbox"]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_contact")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_grunt")

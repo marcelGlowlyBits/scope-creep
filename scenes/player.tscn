@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/weapon_holder.gd" id="2_weapon_holder"]
+[ext_resource type="Script" path="res://scripts/health.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/health_bar.gd" id="4_health_bar"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_feet"]
 size = Vector2(10, 6)
@@ -74,6 +76,16 @@ position = Vector2(12, 0)
 
 [node name="WeaponHolder" type="Node" parent="."]
 script = ExtResource("2_weapon_holder")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+max_health = 10
+invulnerability_time = 0.6
+
+[node name="HealthBar" type="Node2D" parent="."]
+z_index = 100
+position = Vector2(0, -20)
+script = ExtResource("4_health_bar")
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("SceneReplicationConfig_player")

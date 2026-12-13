@@ -20,6 +20,8 @@ const BULLET_SCENE := preload("res://scenes/enemy_bullet.tscn")
 @export var shoot_range := 160.0
 @export var fire_interval := 1.1
 @export var bullet_speed := 130.0
+## Damage each bullet does to a player.
+@export var bullet_damage := 1
 @export var spread_degrees := 6.0
 ## Distance an enemy bullet travels before it disappears, in pixels.
 @export var bullet_range := 260.0
@@ -109,4 +111,5 @@ func _spawn_bullet(ground_position: Vector2, bullet_velocity: Vector2, height: f
 	bullet.velocity = bullet_velocity
 	bullet.height = height
 	bullet.max_range = bullet_range
+	bullet.damage = bullet_damage
 	get_parent().add_child(bullet)
